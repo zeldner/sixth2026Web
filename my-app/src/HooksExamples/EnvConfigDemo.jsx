@@ -31,6 +31,7 @@ const FACULTY_ADMIN_PASS = import.meta.env.VITE_FACULTY_PASS || '';
 
 function EnvConfigDemo() {
   const [passwordInput, setPasswordInput] = useState('');
+  const [showPass, setShowPass] = useState(false);
   const [authStatus, setAuthStatus] = useState(null);
 
   const handleVerifyFaculty = (e) => {
@@ -63,15 +64,31 @@ function EnvConfigDemo() {
 
       {/* LIVE ENV VALUES DISPLAY */}
       <div className="mb-5 space-y-2 rounded border border-slate-700 bg-slate-950/70 p-4 font-mono text-xs">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-slate-400">import.meta.env.VITE_DB_KEY:</span>
           <span className="font-semibold text-emerald-400">{DB_STORAGE_KEY}</span>
         </div>
-        <div className="flex items-center justify-between">
+
+        <div className="flex items-center justify-between gap-2">
           <span className="text-slate-400">import.meta.env.VITE_FACULTY_PASS:</span>
-          <span className="font-semibold text-amber-400">
-            {FACULTY_ADMIN_PASS ? 'Loaded (Hidden)' : 'Undefined'}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-amber-400">
+              {!FACULTY_ADMIN_PASS
+                ? 'Undefined'
+                : showPass
+                  ? FACULTY_ADMIN_PASS
+                  : 'Loaded (Hidden)'}
+            </span>
+            {FACULTY_ADMIN_PASS && (
+              <button
+                type="button"
+                onClick={() => setShowPass(prev => !prev)}
+                className="rounded border border-slate-600 bg-slate-800 px-2 py-0.5 font-sans text-[11px] font-semibold text-slate-200 transition hover:bg-slate-700"
+              >
+                {showPass ? 'Hide' : 'Show'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
