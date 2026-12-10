@@ -1,97 +1,92 @@
 // Ilya Zeldner
-import React, { useState, useCallback, memo, useRef, useEffect } from "react";
+import React, { useState, useCallback, memo, useRef, useEffect } from 'react';
 
-// THE CHILD COMPONENT (The Bomb)
-// This component shows how many times it has rendered.
-// It has a button to "Cut the Wire".
-// We will see how often it re-renders based on parent props.
-// We use React.memo to avoid re-rendering unless props change.
+// --- EXPLANATION ---
+// useCallback caches a function definition between re-renders so that its
+// reference remains identical (prevFn === nextFn) unless dependencies change.
+// Note on React 19 & React Compiler:
+// While the React Compiler can automate handler memoization in enabled projects,
+// useCallback + React.memo remains a core pattern in existing codebases and
+// custom hooks whenever function identity triggers child re-renders or effects.
+// -------------------
+// USAGE SCENARIOS:
+// 1. Passing callback props to components wrapped in React.memo.
+// 2. Passing functions as dependencies inside useEffect or custom hooks.
+// -------------------
+// BEST PRACTICES:
+// 1. Pair useCallback with React.memo on the child component; without memo,
+//    caching the function alone does not prevent child re-renders.
 
-const BombVisualizer = memo(({ label, onCutWire, isCorrect }) => {
+// ADVANTAGES:
+// 1. Preserves referential equality of event handlers across parent renders.
+// 2. Prevents unnecessary re-renders of expensive memoized subtrees.
+
+// DISADVANTAGES:
+// 1. Increases code verbosity if used without a memoized consumer.
+
+const BombVisualizer = memo(function BombVisualizer({ label, onCutWire, isCorrect }) {
   const renderCount = useRef(0);
   const spanRef = useRef(null);
 
-  // THIS IS THE FIX:
-  // We perform the "Side Effect" (Updating the count) inside useEffect.
-  // This runs AFTER React finishes rendering, so it is allowed/pure.
   useEffect(() => {
     renderCount.current += 1;
     if (spanRef.current) {
       spanRef.current.innerText = renderCount.current;
-      // Add a visual "Flash" effect
-      spanRef.current.style.color = "yellow";
-      spanRef.current.style.textShadow = "0 0 10px yellow";
+      spanRef.current.style.color = '#facc15';
 
       const timer = setTimeout(() => {
         if (spanRef.current) {
-          spanRef.current.style.color = "white";
-          spanRef.current.style.textShadow = "none";
+          spanRef.current.style.color = '#ffffff';
         }
       }, 500);
       return () => clearTimeout(timer);
     }
-  }); // No dependency array = Runs on EVERY Render
-
-  const style = {
-    padding: "15px",
-    marginTop: "10px",
-    border: "2px dashed " + (isCorrect ? "green" : "red"),
-    background: "#222",
-    color: "white",
-    transition: "all 0.3s",
-  };
+  });
 
   return (
-    <div style={style}>
-      <h4>{label}</h4>
-      <p>
+    <div
+      className={`mt-4 rounded-lg border-2 border-dashed bg-slate-950 p-4 text-white ${
+        isCorrect ? 'border-emerald-500' : 'border-red-500'
+      }`}
+    >
+      <h4 className="font-semibold">{label}</h4>
+      <p className="my-2 text-sm text-slate-300">
         Render Count:
-        {/* We use a ref to update this number directly */}
-        <strong
-          ref={spanRef}
-          style={{ marginLeft: "10px", fontSize: "1.5rem" }}
-        >
+        <strong ref={spanRef} className="ml-2 text-2xl font-bold text-white">
           0
         </strong>
       </p>
       <button
         onClick={onCutWire}
-        style={{
-          width: "100%",
-          background: "red",
-          color: "white",
-          border: "none",
-          padding: "8px",
-          cursor: "pointer",
-        }}
+        className="w-full rounded bg-red-600 py-2 font-bold text-white transition hover:bg-red-500"
       >
-        ✂ CUT WIRE
+        CUT WIRE
       </button>
     </div>
   );
 });
 
-// THE "BAD" PARENT (No useCallback)
+// WITHOUT useCallback
 function BadDefusal() {
   const [lightsOn, setLightsOn] = useState(true);
 
-  // PROBLEM: This function is recreated every time the parent renders.
+  // Recreated with a new function reference on every parent render
   const handleCut = () => {
-    alert("BOOM! (Bad Version)");
+    alert('BOOM! (Unstable reference)');
   };
 
   return (
     <div
-      style={{
-        padding: "20px",
-        border: "1px solid red",
-        background: lightsOn ? "#fff" : "#666",
-        transition: "background 0.3s",
-      }}
+      className={`rounded-lg border border-red-500 p-5 transition-colors duration-300 ${
+        lightsOn ? 'bg-slate-800 text-slate-100' : 'bg-slate-950 text-slate-300'
+      }`}
     >
-      <h3 style={{ color: "red" }}>WITHOUT useCallback</h3>
+      <h3 className="mb-3 text-lg font-bold text-red-400">WITHOUT useCallback</h3>
 
-      <button onClick={() => setLightsOn(!lightsOn)}>
+      <button
+        onClick={() => setLightsOn(prev => !prev)}
+        className="rounded bg-slate-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-600"
+      >
         Toggle Lights (Triggers Re-render)
       </button>
 
@@ -101,41 +96,34 @@ function BadDefusal() {
         isCorrect={false}
       />
 
-      <small
-        style={{
-          display: "block",
-          marginTop: "10px",
-          color: lightsOn ? "black" : "white",
-        }}
-      >
-        Proof: Toggle Lights to see Count INCREASE (Bad)
+      <small className="mt-3 block text-xs text-slate-400">
+        Toggling lights creates a new handleCut function, forcing BombVisualizer to re-render.
       </small>
     </div>
   );
 }
 
-// THE "GOOD" PARENT (With useCallback)
-
+// WITH useCallback
 function GoodDefusal() {
   const [lightsOn, setLightsOn] = useState(true);
 
-  // SOLUTION: This function is cached.
+  // Cached function reference remains stable across renders
   const handleCut = useCallback(() => {
-    alert("Defused! (Good Version)");
+    alert('Defused! (Stable reference)');
   }, []);
 
   return (
     <div
-      style={{
-        padding: "20px",
-        border: "1px solid green",
-        background: lightsOn ? "#fff" : "#666",
-        transition: "background 0.3s",
-      }}
+      className={`rounded-lg border border-emerald-500 p-5 transition-colors duration-300 ${
+        lightsOn ? 'bg-slate-800 text-slate-100' : 'bg-slate-950 text-slate-300'
+      }`}
     >
-      <h3 style={{ color: "green" }}>WITH useCallback</h3>
+      <h3 className="mb-3 text-lg font-bold text-emerald-400">WITH useCallback</h3>
 
-      <button onClick={() => setLightsOn(!lightsOn)}>
+      <button
+        onClick={() => setLightsOn(prev => !prev)}
+        className="rounded bg-slate-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-600"
+      >
         Toggle Lights (Efficient)
       </button>
 
@@ -145,14 +133,8 @@ function GoodDefusal() {
         isCorrect={true}
       />
 
-      <small
-        style={{
-          display: "block",
-          marginTop: "10px",
-          color: lightsOn ? "black" : "white",
-        }}
-      >
-        Proof: Toggle Lights... Count STAYS SAME (Good)
+      <small className="mt-3 block text-xs text-slate-400">
+        Toggling lights preserves handleCut reference; Render Count stays at 1.
       </small>
     </div>
   );
@@ -160,9 +142,7 @@ function GoodDefusal() {
 
 function BombDefusalControl() {
   return (
-    <div
-      style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}
-    >
+    <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2">
       <BadDefusal />
       <GoodDefusal />
     </div>

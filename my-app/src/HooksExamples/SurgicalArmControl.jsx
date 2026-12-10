@@ -1,35 +1,40 @@
 // Ilya Zeldner
-import React, { useReducer } from "react";
+import React, { useReducer } from 'react';
 
 // --- EXPLANATION ---
-// useReducer is an alternative to useState for complex state logic.
-// It uses a "reducer" function (state, action) => newState.
+// useReducer is an alternative to useState for structured state logic.
+// It uses a pure reducer function: (state, action) => newState.
 // In this example, we control a surgical robotic arm with multiple
-// parameters: position, rotation, grip strength.
-// The reducer centralizes state update logic based on action types.
-// WHEN TO USE:
-// - When state logic is complex or involves multiple sub-values.
-// - When the next state depends on the previous state.
+// coordinated parameters: position (x, y, z), rotation, and grip strength.
+// -------------------
+// USAGE SCENARIOS:
+// 1. State objects with multiple interdependent sub-values.
+// 2. Complex state transitions driven by explicit action types.
+// -------------------
+// BEST PRACTICES:
+// 1. Keep the reducer function pure (never mutate state directly; return a new object).
+// 2. Centralize action names in a constant object to prevent typos.
 
 // ADVANTAGES:
-// 1. Predictable state transitions (logic is central, not scattered in event handlers).
-// 2. Easier to test the logic (the reducer is a pure function).
+// 1. Predictable state transitions centralized in one pure function.
+// 2. Easy to unit-test independently of the UI component.
 
 // DISADVANTAGES:
-// 1. More boilerplate code (switch statements, action objects).
-// 2. Overkill for simple boolean toggles.
+// 1. More boilerplate code (action types, switch statements).
+// 2. Overkill for simple independent toggles or counters.
 
 const ACTIONS = {
-  MOVE: "move",
-  ROTATE: "rotate",
-  GRIP: "grip",
-  RESET: "reset",
+  MOVE: 'move',
+  ROTATE: 'rotate',
+  GRIP: 'grip',
+  RESET: 'reset',
 };
+
+const initialState = { x: 0, y: 0, z: 0, rotation: 0, gripStrength: 0 };
 
 function roboticArmReducer(state, action) {
   switch (action.type) {
     case ACTIONS.MOVE:
-      // Must spread ...state to keep other properties!
       return {
         ...state,
         x: state.x + action.payload.x,
@@ -37,39 +42,52 @@ function roboticArmReducer(state, action) {
         z: state.z + action.payload.z,
       };
     case ACTIONS.ROTATE:
-      // Logic lives here, not in the component
       return {
         ...state,
         rotation: (state.rotation + action.payload.angle) % 360,
       };
     case ACTIONS.GRIP:
-      return { ...state, gripStrength: action.payload.strength };
+      return {
+        ...state,
+        gripStrength: action.payload.strength,
+      };
     case ACTIONS.RESET:
-      return { x: 0, y: 0, z: 0, rotation: 0, gripStrength: 0 };
+      return initialState;
     default:
       return state;
   }
 }
 
-const initialState = { x: 0, y: 0, z: 0, rotation: 0, gripStrength: 0 };
-
 function SurgicalArmControl() {
   const [state, dispatch] = useReducer(roboticArmReducer, initialState);
 
   return (
-    <div style={{ border: "1px solid purple", padding: "20px" }}>
-      <h2>Surgical Robotic Arm</h2>
-      <p>
-        Position: X:{state.x} Y:{state.y} Z:{state.z}
-      </p>
-      <p>Rotation: {state.rotation}°</p>
-      <p>Grip: {state.gripStrength}%</p>
+    <div className="w-full max-w-lg rounded-lg border border-purple-500/60 bg-slate-900/70 p-6 text-slate-100">
+      <h2 className="mb-4 text-xl font-bold text-purple-400">Surgical Robotic Arm</h2>
 
-      <div style={{ display: "flex", gap: "5px", flexWrap: "wrap" }}>
+      <div className="mb-5 grid grid-cols-3 gap-3 rounded border border-slate-700 bg-slate-800/70 p-4 text-sm">
+        <div>
+          <span className="block text-xs text-slate-400">Position</span>
+          <strong className="font-mono text-slate-100">
+            X:{state.x} Y:{state.y} Z:{state.z}
+          </strong>
+        </div>
+        <div>
+          <span className="block text-xs text-slate-400">Rotation</span>
+          <strong className="font-mono text-slate-100">{state.rotation} deg</strong>
+        </div>
+        <div>
+          <span className="block text-xs text-slate-400">Grip Strength</span>
+          <strong className="font-mono text-slate-100">{state.gripStrength}%</strong>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
         <button
           onClick={() =>
             dispatch({ type: ACTIONS.MOVE, payload: { x: 10, y: 10, z: 10 } })
           }
+          className="rounded bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
         >
           Move to Target
         </button>
@@ -77,19 +95,21 @@ function SurgicalArmControl() {
           onClick={() =>
             dispatch({ type: ACTIONS.ROTATE, payload: { angle: 90 } })
           }
+          className="rounded bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
         >
-          Rotate +90°
+          Rotate +90 deg
         </button>
         <button
           onClick={() =>
             dispatch({ type: ACTIONS.GRIP, payload: { strength: 80 } })
           }
+          className="rounded bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
         >
           Grip Tissue
         </button>
         <button
-          style={{ backgroundColor: "red", color: "white" }}
           onClick={() => dispatch({ type: ACTIONS.RESET })}
+          className="rounded bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-500"
         >
           EMERGENCY RESET
         </button>

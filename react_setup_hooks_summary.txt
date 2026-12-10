@@ -1,0 +1,167 @@
+npm create vite@latest
+    Project name: my-app
+    Select a variant: JavaScript + SWC
+        The Engine: SWC (Speedy Web Compiler)
+        This is a newer compiler written in Rust (a very high-performance systems language).
+        Pros: It is significantly faster (often 20x-70x faster) than Babel.
+        Cons: It is newer, so it has fewer niche plugins.
+        When we change a line of code and hit Save, SWC updates the browser almost instantly.
+        Babel can sometimes have a split-second delay.
+
+        The "React Compiler" option:
+        A build-time optimization tool designed to automatically memoize components,
+        values, and functions so developers do not have to manually write useMemo or useCallback.
+        For a Senior Developer: This is great for production performance.
+        For Learning: It abstracts away render behavior. If we enable it now, we won't see
+        why React components re-render or how reference equality works. We keep it OFF
+        during the course so we can observe re-renders and master React's lifecycle first.
+
+        Rolldown:
+        The modern Rust-powered bundler integrated into Vite, unifying bundling and
+        transformation into a single high-speed pipeline (replacing legacy Rollup + esbuild steps).
+    
+    When prompted "Install with npm and start now?", this refers to
+    starting the development server immediately after installation.
+    Select NO. This allows us to finish setting up our project
+    and install additional dependencies (like Tailwind) before starting
+    the development server.
+    Why? If we select YES, Vite will immediately start the web server,
+    which locks our terminal so we cannot run npm install commands without stopping it first.
+
+cd my-app
+npm install
+
+# Tailwind CSS v4:
+npm install tailwindcss @tailwindcss/vite
+
+in vite.config.js:
+    import tailwindcss from '@tailwindcss/vite'
+    plugins: [react(), tailwindcss()],
+
+    server: { // Configure the development server
+      port: 3001,
+      open: true,
+    },
+
+in index.css:
+    @import "tailwindcss";
+
+in main.jsx / App.jsx:
+    import './index.css'
+
+------------------------------------------------------------------------------
+REACT HOOKS SUMMARY
+------------------------------------------------------------------------------
+
+--- THE ESSENTIALS (used 90% of the time) ---
+
+1. useState (The Memory)
+   - What it does: Allows a functional component to "remember" local state
+     (like input text, counters, or toggles).
+   - When to use: Whenever data changes over time and must update the screen.
+   - Example: OxygenTank.jsx (Tracking oxygen percentage with functional updates).
+
+2. useEffect (The Side Effect)
+   - What it does: Synchronizes your component with an external system
+     (Network, Timers, Subscriptions, Browser APIs).
+   - When to use: Fetching data, setting up intervals, or subscribing to events
+     (always return a cleanup function).
+   - Example: AlienSignalReceiver.jsx (Listening for signal packets every 2 seconds).
+
+3. useContext & use() (The Teleporter)
+   - What it does: Passes data deep into the component tree without manually
+     passing props through every intermediate level ("prop drilling").
+   - React 19 Note: Render <MyContext value={...}> directly (no .Provider needed),
+     and read context via use(MyContext) or useContext(MyContext) wrapped in a custom hook.
+   - When to use: Global state like User Auth, Theme (Dark/Light), or Language settings.
+   - Example: GalaxyEmergencySystem.jsx (Broadcasting "Red Alert" to all starships).
+
+--- REFS & DOM (Direct access) ---
+
+4. useRef (The Persistent Storage)
+   - What it does: Holds a mutable value ({ current: ... }) that persists between renders
+     WITHOUT triggering a re-render when changed. Also used to reference DOM elements.
+   - When to use: Controlling video players, focusing inputs, or storing mutable timer IDs.
+   - Example: HolographicTargeting.jsx (Controlling <video> playback and tracking timer IDs).
+
+5. useLayoutEffect (The Measurer)
+   - What it does: Like useEffect, but runs synchronously *before*
+     the browser paints the screen.
+   - When to use: Measuring the width/height of a DOM element to adjust layout
+     or styles without visual flickering.
+   - Example: CloakedShip.jsx (Measuring ship width to apply a blur effect before paint).
+
+6. useImperativeHandle (The Puppet Master)
+   - What it does: Customizes the handle exposed to a parent component via ref,
+     limiting access to specific controlled methods.
+   - React 19 Note: Components receive `ref` directly as a standard prop (forwardRef is deprecated).
+   - When to use: Rare cases where a parent must trigger imperative actions on a child.
+   - Example: SecuritySystem.jsx (Parent triggering emergencyBoost or shutdown on ShieldGenerator).
+
+--- PERFORMANCE (Optimization) ---
+
+7. useMemo (The Calculator)
+   - What it does: Caches the result of an expensive synchronous calculation
+     and only recomputes it when its dependencies change.
+   - When to use: Heavy data filtering/math or preserving object reference equality (===).
+   - Example: MissileInterceptor.jsx (Caching trajectory physics across theme toggles).
+
+8. useCallback (The Freezer)
+   - What it does: Caches a function definition so its reference stays identical
+     across renders unless dependencies change.
+   - When to use: Passing callback props to children wrapped in React.memo(),
+     or using functions inside useEffect dependencies.
+   - Example: BombDefusalControl.jsx (Preventing BombVisualizer from re-rendering on light toggles).
+
+--- CONCURRENCY ---
+
+9. useTransition (The Prioritizer)
+   - What it does: Marks a state update as low-priority ("background transition")
+     and provides an isPending flag.
+   - When to use: Filtering a large list so typing in an input stays responsive
+     while the list updates in the background.
+   - Example: GalacticSearch.jsx (Searching 5,000 sectors without freezing the input).
+
+10. useDeferredValue (The Debouncer)
+    - What it does: Accepts a value and returns a lagging copy that defers to
+      more urgent UI updates when the CPU is busy.
+    - When to use: Keeping inputs responsive when rendering heavy child components
+      driven by rapidly changing props or state.
+    - Example: CollaborativeArt.jsx (Rendering 2,000 colored spans behind live text input).
+
+--- ADVANCED LOGIC & CUSTOM HOOKS ---
+
+11. useReducer (The Manager)
+    - What it does: Manages structured state transitions using a pure reducer
+      function (state, action) => newState and a dispatch function.
+    - When to use: When multiple state fields change together in coordinated ways.
+    - Example: SurgicalArmControl.jsx (Moving X/Y/Z, rotating, and gripping in one state object).
+
+12. useDebugValue (The Label)
+    - What it does: Displays a custom status label for a Custom Hook inside React DevTools.
+    - When to use: Inside Custom Hooks to make debugging state easier for developers.
+    - Example: SpaceWalkMission.jsx (Labeling astronaut vitals as "Stable" or "CRITICAL").
+
+--- REACT 19 ACTIONS & FORMS ---
+
+13. useActionState, useFormStatus & useOptimistic (Async Forms & Mutations)
+    - What they do:
+      * useActionState: Manages async form actions, returning [state, formAction, isPending].
+      * useFormStatus: Lets child buttons read parent <form> pending status without prop drilling.
+      * useOptimistic: Updates the UI immediately while an async mutation is in flight.
+    - When to use: Login, Registration, and User Management forms with async validation.
+    - Example: CrewRegistration.jsx (Registering crew members with instant optimistic UI updates).
+
+--- FULL CAPSTONE PROJECT ---
+
+14. AcademicPortal (Full Auth & Dashboard System)
+    - Combines Context, Custom Hooks, Forms, Conditional Routing, and Browser Storage
+      into a complete Login, Register, and Student Dashboard application.
+
+------------------------------------------------------------------------------
+CUSTOM HOOKS NOTE:
+A "Custom Hook" is not a built-in React feature. It is a JavaScript function
+WE write that calls other hooks inside it, allowing us to reuse stateful logic
+across multiple components.
+Rule: Its name must always start with "use" (e.g., useAstronautVitals, useAlertLevel).
+------------------------------------------------------------------------------

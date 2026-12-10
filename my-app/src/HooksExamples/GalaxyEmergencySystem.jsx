@@ -1,56 +1,89 @@
 // Ilya Zeldner
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, use, useState } from 'react';
 
 // --- EXPLANATION ---
-// useContext allows you to subscribe to React Context without wrapping logic.
-// It helps share data (like themes, user info) across many components
-// without passing props down manually at every level.
-// HOW IT WORKS:
-// 1. Create a Context with createContext().
-// 2. Use a Provider to pass the current value to the tree below.
-// 3. Any component can read the context value using useContext(ContextName).
-// 4. When the Provider's value changes, all consuming components re-render.
-// WHEN TO USE:
-// - When many components need access to the same data.
-// - To avoid "prop drilling" (passing props through many layers).
+// Context allows sharing state (themes, auth user, alert levels) across a
+// component tree without manual prop drilling at every intermediate level.
+// In React 19:
+// 1. Render <AlertLevelContext value={...}> directly (no .Provider needed).
+// 2. Read context via use(AlertLevelContext) or useContext(AlertLevelContext).
+//    Unlike useContext, React 19's use() can also be called conditionally.
+// -------------------
+// USAGE SCENARIOS:
+// 1. Global application state such as authenticated user, theme, or locale.
+// 2. Avoiding prop drilling across deeply nested component trees.
+// -------------------
+// BEST PRACTICES:
+// 1. Wrap context consumption in a dedicated custom hook (useAlertLevel)
+//    to encapsulate the context object and validate provider presence.
+// 2. Keep context values focused so unrelated updates do not re-render consumers.
 
 // ADVANTAGES:
-// 1. Solves "Prop Drilling" (passing data through 5 layers of components).
-// 2. Great for global themes, user auth, or language settings.
+// 1. Eliminates prop drilling cleanly across multiple component layers.
+// 2. Custom hook wrapper provides clear error boundaries and clean imports.
 
 // DISADVANTAGES:
-// 1. Makes components less reusable (they rely on the context existing).
-// 2. Performance: If context value changes, ALL consumers re-render.
+// 1. Every consumer re-renders whenever the context value reference changes.
+// 2. Not a replacement for high-frequency state stores.
 
-const AlertLevelContext = createContext('LOW');
+// use : React 19's use() hook to consume context
+const AlertLevelContext = createContext(null);
 
 function AlertLevelProvider({ children }) {
   const [alertLevel, setAlertLevel] = useState('LOW');
+
   return (
-    <AlertLevelContext.Provider value={{ alertLevel, setAlertLevel }}>
+    <AlertLevelContext value={{ alertLevel, setAlertLevel }}>
       {children}
-    </AlertLevelContext.Provider>
+    </AlertLevelContext>
   );
 }
 
+// Custom Hook encapsulating context consumption
+function useAlertLevel() {
+  const context = use(AlertLevelContext);
+  if (!context) {
+    throw new Error('useAlertLevel must be used within an AlertLevelProvider');
+  }
+  return context;
+}
+
 // Child Component 1
-function Starship() {
-  const { alertLevel } = useContext(AlertLevelContext);
+function Starship({ name }) {
+  const { alertLevel } = useAlertLevel();
+  const isHigh = alertLevel === 'HIGH';
+
   return (
-    <div style={{ border: '1px solid grey', margin: '10px', padding: '10px' }}>
-      <h4>Starship Crew</h4>
-      <p>Alert Status: <strong style={{ color: alertLevel === 'HIGH' ? 'red' : 'green' }}>{alertLevel}</strong></p>
+    <div className="my-3 rounded border border-slate-700 bg-slate-800/70 p-4">
+      <h4 className="font-semibold text-slate-200">{name}</h4>
+      <p className="mt-1 text-sm text-slate-300">
+        Alert Status:{' '}
+        <strong className={isHigh ? 'text-red-400' : 'text-emerald-400'}>
+          {alertLevel}
+        </strong>
+      </p>
     </div>
   );
 }
 
 // Child Component 2
 function EmergencyControl() {
-  const { setAlertLevel } = useContext(AlertLevelContext);
+  const { setAlertLevel } = useAlertLevel();
+
   return (
-    <div>
-      <button onClick={() => setAlertLevel('HIGH')}>RED ALERT</button>
-      <button onClick={() => setAlertLevel('LOW')}>STAND DOWN</button>
+    <div className="mb-4 flex flex-wrap gap-3">
+      <button
+        onClick={() => setAlertLevel('HIGH')}
+        className="rounded bg-red-600 px-4 py-2 font-semibold text-white transition hover:bg-red-500"
+      >
+        RED ALERT
+      </button>
+      <button
+        onClick={() => setAlertLevel('LOW')}
+        className="rounded bg-emerald-600 px-4 py-2 font-semibold text-white transition hover:bg-emerald-500"
+      >
+        STAND DOWN
+      </button>
     </div>
   );
 }
@@ -58,11 +91,11 @@ function EmergencyControl() {
 function GalaxyEmergencySystem() {
   return (
     <AlertLevelProvider>
-      <div style={{ border: '2px solid gold', padding: '20px' }}>
-        <h2>Galactic Command Center</h2>
+      <div className="w-full max-w-lg rounded-lg border-2 border-amber-400/70 bg-slate-900/70 p-6 text-slate-100">
+        <h2 className="mb-4 text-xl font-bold text-amber-400">Galactic Command Center</h2>
         <EmergencyControl />
-        <Starship />
-        <Starship />
+        <Starship name="Starship Vanguard" />
+        <Starship name="Starship Horizon" />
       </div>
     </AlertLevelProvider>
   );

@@ -2,74 +2,62 @@
 import React, { useRef, useState, useLayoutEffect } from 'react';
 
 // --- EXPLANATION ---
-// useLayoutEffect runs synchronously AFTER DOM mutations but BEFORE
-// the browser paints.
-// This lets you read layout from the DOM and synchronously re-render
-// before the browser updates the screen.
+// useLayoutEffect runs synchronously AFTER all DOM mutations
+// and BEFORE the browser paints the screen.
+// This lets you measure layout dimensions (width, height, scroll position)
+// and apply visual adjustments before the user sees an intermediate frame.
 // -------------------
-// USAGE SCENARIO:
-// 1. You need to measure DOM elements (width/height) and adjust layout
-//    before the browser paints.
-// 2. You want to prevent visual "flicker" where the user sees the wrong
-//    size for 1 frame before your effect runs.
-// 3. You have to make DOM measurements and then make DOM mutations
-//    that would affect the measurements (like changing scroll position).
-//   In this case, useLayoutEffect lets you avoid a visual jump.
+// USAGE SCENARIOS:
+// 1. Measuring DOM element dimensions to position tooltips, popovers, or overlays.
+// 2. Preventing a 1-frame visual flicker when styles depend on layout geometry.
+// -------------------
+// BEST PRACTICES:
+// 1. Prefer useEffect by default (99% of cases) because useLayoutEffect blocks painting.
+// 2. Keep logic inside useLayoutEffect fast and lightweight.
 
 // ADVANTAGES:
-// 1. Perfect for measuring elements (width/height) to adjust layout.
-// 2. Prevents visual "flicker" where the user sees the wrong size for 1 frame.
+// 1. Eliminates layout jump and visual flicker during DOM measurements.
+// 2. Guarantees DOM measurements reflect the latest committed render.
 
 // DISADVANTAGES:
-// 1. Blocks the visual update. If the logic is slow, the app feels frozen.
-// 2. Prefer useEffect (99% of the time) unless you see flickering.
-
+// 1. Synchronous execution blocks browser painting until finished.
 
 function CloakedShip() {
-    const shipRef = useRef(null);
-    const [isCloaked, setIsCloaked] = useState(true);
-    const [distortion, setDistortion] = useState({});
+  const shipRef = useRef(null);
+  const [isCloaked, setIsCloaked] = useState(true);
+  const [distortion, setDistortion] = useState({});
 
-    useLayoutEffect(() => {
-        // We measure the ship div BEFORE the user sees the update
-        if (shipRef.current) {
-            const width = shipRef.current.offsetWidth;
-            // Based on width, calculate blur immediately
-            if (isCloaked) {
-                setDistortion({ filter: `blur(${width / 20}px) opacity(0.5)` });
-            } else {
-                setDistortion({});
-            }
-        }
-    }, [isCloaked]);
+  useLayoutEffect(() => {
+    // Measure the element dimensions synchronously before browser paint
+    if (shipRef.current) {
+      const width = shipRef.current.offsetWidth;
+      if (isCloaked) {
+        setDistortion({ filter: `blur(${width / 25}px)`, opacity: 0.5 });
+      } else {
+        setDistortion({ filter: 'none', opacity: 1 });
+      }
+    }
+  }, [isCloaked]);
 
-    return (
-        <div style={{ border: '1px dashed grey', padding: '20px' }}>
-            <h3>Stealth Ship</h3>
-            <button onClick={() => setIsCloaked(!isCloaked)}>
-                {isCloaked ? "De-Cloak" : "Cloak"}
-            </button>
-            
-            <div 
-                ref={shipRef} 
-                style={{ 
-                    marginTop: '20px', 
-                    width: '200px', 
-                    height: '100px', 
-                    background: 'silver',
-                    color: 'black',  
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center',
-                    fontWeight: 'bold', 
-                    transition: 'all 0.5s',
-                    ...distortion 
-                }}
-            >
-                SS Phantom
-            </div>
-        </div>
-    );
+  return (
+    <div className="w-full max-w-md rounded-lg border border-dashed border-slate-500 bg-slate-900/70 p-6 text-slate-100">
+      <h3 className="mb-3 text-xl font-bold text-slate-200">Stealth Ship</h3>
+      <button
+        onClick={() => setIsCloaked(prev => !prev)}
+        className="rounded bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
+      >
+        {isCloaked ? 'De-Cloak' : 'Cloak'}
+      </button>
+
+      <div
+        ref={shipRef}
+        style={distortion}
+        className="mt-5 flex h-24 w-52 items-center justify-center rounded bg-slate-300 font-bold text-slate-900 transition-all duration-500"
+      >
+        SS Phantom
+      </div>
+    </div>
+  );
 }
 
 export default CloakedShip;

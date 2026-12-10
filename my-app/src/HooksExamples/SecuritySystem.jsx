@@ -1,54 +1,68 @@
 // Ilya Zeldner
-import React, { useState, useImperativeHandle, forwardRef, useRef } from 'react';
+import React, { useState, useImperativeHandle, useRef } from 'react';
 
 // --- EXPLANATION ---
-// useImperativeHandle lets you customize the instance value that is exposed
-// to parent components when using refs.
-// This is useful for exposing specific methods or properties of a child
-// component to its parent, while keeping other internal details private.
+// useImperativeHandle customizes the instance handle exposed to parent
+// components when using refs, restricting access to an explicit API.
+// In React 19:
+// - Function components accept `ref` directly as a standard prop.
+// - Wrapping components in forwardRef is no longer needed.
 // -------------------
-// USAGE SCENARIO:
-// 1. You want to expose specific functions or properties of a child
-//    component to its parent.
-// 2. You need to interact with a child component's internal state or methods
-//    from the parent component.
-// 3. You are working with third-party libraries that require imperative
-//    control over components.
+// USAGE SCENARIOS:
+// 1. Exposing controlled imperative actions (focus, reset, scroll, trigger)
+//    without leaking the entire underlying DOM node.
+// 2. Integrating React components with imperative third-party libraries.
+// -------------------
+// BEST PRACTICES:
+// 1. Keep declarative data flow (props and state) as your primary pattern.
+// 2. Use optional chaining (ref.current?.method()) when invoking exposed methods.
 
 // ADVANTAGES:
-// 1. Allows parent to trigger specific functions inside a child (e.g., "reset()", "focus()").
-// 2. Encapsulates internal logic while giving external control.
+// 1. Encapsulates internal child state while exposing a clean command API.
+// 2. Simplifies component signatures in React 19 without forwardRef boilerplate.
 
 // DISADVANTAGES:
-// 1. Breaks the declarative "Props Down" flow of React.
-// 2. Should be avoided unless absolutely necessary (like integrating with libraries).
+// 1. Breaks standard declarative top-down data flow if overused.
 
-const ShieldGenerator = forwardRef((props, ref) => {
+function ShieldGenerator({ ref }) {
   const [integrity, setIntegrity] = useState(100);
 
   useImperativeHandle(ref, () => ({
-    // Only these functions are visible to the parent
+    // Only these methods are exposed to the parent component
     emergencyBoost: () => setIntegrity(150),
-    shutdown: () => setIntegrity(0)
+    shutdown: () => setIntegrity(0),
   }));
 
   return (
-    <div style={{ border: '1px solid cyan', margin: '10px', padding: '10px' }}>
-      <h4>Shield Generator</h4>
-      <p>Integrity: {integrity}%</p>
+    <div className="mt-4 rounded border border-cyan-500/60 bg-slate-800/70 p-4">
+      <h4 className="font-semibold text-cyan-300">Shield Generator</h4>
+      <p className="mt-1 text-lg font-bold text-slate-100">Integrity: {integrity}%</p>
     </div>
   );
-});
+}
 
 function SecuritySystem() {
-  const shieldRef = useRef();
+  const shieldRef = useRef(null);
 
   return (
-    <div style={{ border: '2px solid navy', padding: '20px' }}>
-      <h2>Defense Control</h2>
-      <button onClick={() => shieldRef.current.emergencyBoost()}>Boost Shields</button>
-      <button onClick={() => shieldRef.current.shutdown()}>Shutdown</button>
-      
+    <div className="w-full max-w-md rounded-lg border-2 border-blue-500/60 bg-slate-900/70 p-6 text-slate-100">
+      <h2 className="mb-4 text-xl font-bold text-blue-400">Defense Control</h2>
+
+      <div className="flex flex-wrap gap-3">
+        <button
+          onClick={() => shieldRef.current?.emergencyBoost()}
+          className="rounded bg-cyan-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-500"
+        >
+          Boost Shields
+        </button>
+        <button
+          onClick={() => shieldRef.current?.shutdown()}
+          className="rounded bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-500"
+        >
+          Shutdown
+        </button>
+      </div>
+
       <ShieldGenerator ref={shieldRef} />
     </div>
   );

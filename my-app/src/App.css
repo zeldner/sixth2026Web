@@ -35,7 +35,7 @@ body {
 
 .nav-button {
   background-color: #21262d;
-  color: #8b949e !important; /* Force menu text light */
+  color: #8b949e;
   border: 1px solid #30363d;
   padding: 10px 16px;
   border-radius: 6px;
@@ -47,13 +47,13 @@ body {
 
 .nav-button:hover {
   background-color: #30363d;
-  color: #ffffff !important;
+  color: #ffffff;
   transform: translateY(-2px);
 }
 
 .nav-button.active {
   background-color: #6e40c9;
-  color: #ffffff !important;
+  color: #ffffff;
   border-color: #a371f7;
   box-shadow: 0 0 15px rgba(110, 64, 201, 0.6);
 }
@@ -61,7 +61,7 @@ body {
 /* --- 4. SIMULATION AREA (Where the examples load) --- */
 .simulation-window {
   width: 100%;
-  max-width: 800px;
+  max-width: 850px;
   background-color: #161b22;
   border: 1px solid #30363d;
   border-radius: 12px;
@@ -79,20 +79,19 @@ body {
   color: #8b949e;
 }
 
-/* --- 5. COMPONENT FIXES (Global Overrides) --- */
-/* This ensures the buttons inside your examples (like OxygenTank) are readable */
-button {
-  /* Default button style for examples */
-  color: black; 
+/* --- 5. SCOPED FALLBACK FOR UNSTYLED DEMO BUTTONS --- */
+/* Scoped only to unclassed buttons so Tailwind CSS buttons are never overridden */
+.simulation-window button:not([class]) {
+  color: #0d1117;
   background-color: #f0f0f0;
   border: 1px solid #888;
-  padding: 5px 10px;
-  margin: 5px;
+  padding: 6px 12px;
+  margin: 4px;
   border-radius: 4px;
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 600;
 }
 
-button:hover {
-  background-color: #ddd;
+.simulation-window button:not([class]):hover {
+  background-color: #dddddd;
 }

@@ -1,53 +1,107 @@
 // Ilya Zeldner
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 
 // --- EXPLANATION ---
-// useRef creates a reference object that holds a value ({ current: ... }).
-// Changing it does NOT trigger a re-render.
-// Typically used to access DOM elements directly.
+// useRef creates a mutable reference object ({ current: initialValue })
+// that persists across the entire lifetime of the component.
+// Mutating ref.current does NOT trigger a re-render.
 // -------------------
-// USAGE SCENARIO:
-// 1. You need to directly manipulate a DOM element (e.g., focus an input,
-//    play/pause a video, draw on a canvas).
-// 2. You want to store a mutable value that persists across renders
-//    but doesn't require UI updates (like a timer ID).
-// 3. You want to avoid re-renders when updating a value that doesn't affect the UI.
+// USAGE SCENARIOS:
+// 1. Direct DOM access: focusing inputs, controlling <video>/<audio>, or Canvas.
+// 2. Storing mutable instance values (such as interval/timeout IDs or previous values)
+//    that must survive re-renders without causing visual updates themselves.
+// -------------------
+// BEST PRACTICES:
+// 1. Never read or write ref.current during rendering (except lazy initialization);
+//    use event handlers or useEffect instead.
+// 2. Always clear interval IDs stored in refs inside a useEffect cleanup.
 
 // ADVANTAGES:
-// 1. Essential for accessing DOM elements (focus inputs, play video, canvas).
-// 2. Can store mutable values (like a timer ID) that don't need to update the UI.
+// 1. Essential escape hatch for imperative browser and media APIs.
+// 2. Avoids unnecessary re-renders when tracking timer IDs or internal counters.
 
 // DISADVANTAGES:
-// 1. If you change a ref and want the screen to update, it won't work. Use useState for that.
+// 1. Mutating a ref will not update the screen; use useState for UI data.
 
 function HolographicTargeting() {
+  // Use Case 1: Direct DOM element reference
   const videoRef = useRef(null);
 
+  // Use Case 2: Mutable timer ID reference persisting across renders
+  const timerRef = useRef(null);
+  const [lockSeconds, setLockSeconds] = useState(0);
+
   const handlePlay = () => {
-    // Direct DOM manipulation
     if (videoRef.current) {
-        videoRef.current.play();
+      videoRef.current.play();
+    }
+    if (!timerRef.current) {
+      timerRef.current = setInterval(() => {
+        setLockSeconds(prev => prev + 1);
+      }, 1000);
     }
   };
 
   const handlePause = () => {
     if (videoRef.current) {
-        videoRef.current.pause();
+      videoRef.current.pause();
+    }
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
     }
   };
 
+  const handleReset = () => {
+    handlePause();
+    if (videoRef.current) {
+      videoRef.current.currentTime = 0;
+    }
+    setLockSeconds(0);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    };
+  }, []);
+
   return (
-    <div style={{ border: '2px solid cyan', padding: '20px' }}>
-      <h2>Holographic Interface</h2>
+    <div className="w-full max-w-md rounded-lg border-2 border-cyan-400/70 bg-slate-900/70 p-6 text-slate-100">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-cyan-400">Holographic Interface</h2>
+        <span className="rounded bg-slate-800 px-3 py-1 font-mono text-xs text-cyan-300">
+          Target Lock: {lockSeconds}s
+        </span>
+      </div>
+
       <video
         ref={videoRef}
-        width="300"
-        style={{ backgroundColor: 'black' }}
+        className="w-full rounded border border-slate-700 bg-black"
         src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
       />
-      <div style={{ marginTop: '10px' }}>
-        <button onClick={handlePlay}>Engage (Play)</button>
-        <button onClick={handlePause}>Freeze (Pause)</button>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          onClick={handlePlay}
+          className="rounded bg-cyan-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-500"
+        >
+          Engage (Play)
+        </button>
+        <button
+          onClick={handlePause}
+          className="rounded bg-slate-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-600"
+        >
+          Freeze (Pause)
+        </button>
+        <button
+          onClick={handleReset}
+          className="rounded bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-300 transition hover:bg-slate-700"
+        >
+          Reset
+        </button>
       </div>
     </div>
   );

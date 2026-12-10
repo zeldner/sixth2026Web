@@ -1,107 +1,127 @@
 // Ilya Zeldner
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo } from 'react';
 
-// --- HELPER: The "Heavy" Math Function ---
-// This simulates a complex physics engine that takes 300ms to run.
-// It calculates the time and angle needed to intercept a missile.
-// We add console.logs to see when it runs.
-// In a real app, this could be a complex calculation.
-// We add a label parameter to identify which component is calling it.
+// --- EXPLANATION ---
+// useMemo caches the result of an expensive calculation between re-renders
+// and only recomputes it when one of its dependencies changes.
+// Note on React 19 & React Compiler:
+// Modern React introduces the React Compiler, which automatically memoizes
+// computations in new codebases. However, understanding useMemo and dependency
+// arrays remains essential for legacy codebases, custom hooks, and heavy
+// synchronous calculations where explicit control is required.
+// -------------------
+// USAGE SCENARIOS:
+// 1. Expensive synchronous computations (filtering large arrays, physics/math).
+// 2. Preserving referential equality (===) for objects/arrays passed to memoized children.
+// -------------------
+// BEST PRACTICES:
+// 1. Measure performance before adding useMemo; simple operations do not need it.
+// 2. Include every reactive value read inside the callback in the dependency array.
+
+// ADVANTAGES:
+// 1. Prevents unrelated state updates (like theme toggles) from re-running heavy math.
+// 2. Stabilizes object references across renders.
+
+// DISADVANTAGES:
+// 1. Adds memory overhead to store cached values and compare dependencies.
+
+// --- HELPER: Simulated Heavy Physics Function ---
 const calculateTrajectory = (velocity, distance, label) => {
   console.log(`[${label}] Starting expensive calculation...`);
   const start = performance.now();
   while (performance.now() - start < 300) {
-    // ARTIFICIAL LAG: Block the CPU for 300ms
+    // Artificial 300ms CPU block to demonstrate render lag
   }
   console.log(`[${label}] Finished calculation.`);
 
   const time = distance / velocity;
   const angle = Math.atan(velocity / 9.81) * (180 / Math.PI);
-  return `Time: ${time.toFixed(2)}s, Angle: ${angle.toFixed(2)}°`;
+  return `Time: ${time.toFixed(2)}s, Angle: ${angle.toFixed(2)} deg`;
 };
 
-// THE "BAD" COMPONENT (No useMemo)
+// WITHOUT useMemo
 function SlowInterceptor() {
   const [velocity, setVelocity] = useState(100);
-  const [darkTheme, setDarkTheme] = useState(false);
+  const [darkTheme, setDarkTheme] = useState(true);
   const distance = 5000;
 
-  // PROBLEM: This runs on EVERY render, even when just toggling the theme!
-  const result = calculateTrajectory(velocity, distance, "BAD/SLOW");
+  // Runs on EVERY render, even when only toggling the theme
+  const result = calculateTrajectory(velocity, distance, 'BAD/SLOW');
 
-  const style = {
-    padding: "15px",
-    border: "2px solid red",
-    backgroundColor: darkTheme ? "#333" : "#fff",
-    color: darkTheme ? "#fff" : "#000",
-    transition: "background-color 0.2s",
-  };
-
-  return (
-    <div style={style}>
-      <h3 style={{ color: "red" }}>WITHOUT useMemo (Slow)</h3>
-      <p>Result: {result}</p>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-        <button onClick={() => setVelocity((v) => v + 10)}>
-          Step 1: Change Velocity (Lag is normal)
-        </button>
-
-        {/* THIS IS THE DEMO: */}
-        <button onClick={() => setDarkTheme(!darkTheme)}>
-          Step 2: Toggle Theme (LAG IS BAD!)
-        </button>
-      </div>
-      <small>Note: Toggling theme freezes because the math runs again.</small>
-    </div>
-  );
-}
-
-// THE "GOOD" COMPONENT (With useMemo)
-
-function FastInterceptor() {
-  const [velocity, setVelocity] = useState(100);
-  const [darkTheme, setDarkTheme] = useState(false);
-  const distance = 5000;
-
-  // SOLUTION: This only runs when 'velocity' changes.
-  // It IGNORES 'darkTheme' changes.
-  const result = useMemo(() => {
-    return calculateTrajectory(velocity, distance, "GOOD/FAST");
-  }, [velocity]); //  Dependency Array
-
-  const style = {
-    padding: "15px",
-    border: "2px solid green",
-    backgroundColor: darkTheme ? "#333" : "#fff",
-    color: darkTheme ? "#fff" : "#000",
-    transition: "background-color 0.2s",
-  };
-
-  return (
-    <div style={style}>
-      <h3 style={{ color: "green" }}>WITH useMemo (Fast)</h3>
-      <p>Result: {result}</p>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-        <button onClick={() => setVelocity((v) => v + 10)}>
-          Step 1: Change Velocity (Lag is normal)
-        </button>
-
-        {/* THIS IS THE DEMO: */}
-        <button onClick={() => setDarkTheme(!darkTheme)}>
-          Step 2: Toggle Theme (INSTANT!)
-        </button>
-      </div>
-      <small>Note: Toggling theme is instant. Math is skipped.</small>
-    </div>
-  );
-}
-function MissileInterceptor() {
   return (
     <div
-      style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}
+      className={`rounded-lg border-2 border-red-500 p-4 transition-colors duration-200 ${
+        darkTheme ? 'bg-slate-900 text-slate-100' : 'bg-slate-100 text-slate-900'
+      }`}
     >
+      <h3 className="mb-2 text-lg font-bold text-red-500">WITHOUT useMemo (Slow)</h3>
+      <p className="mb-4 font-mono text-sm">Result: {result}</p>
+
+      <div className="flex flex-col gap-2">
+        <button
+          onClick={() => setVelocity(v => v + 10)}
+          className="rounded bg-slate-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-600"
+        >
+          1. Change Velocity (Lag expected)
+        </button>
+        <button
+          onClick={() => setDarkTheme(prev => !prev)}
+          className="rounded bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-500"
+        >
+          2. Toggle Theme (Lag is unnecessary)
+        </button>
+      </div>
+      <small className="mt-3 block text-xs opacity-80">
+        Toggling theme freezes the UI because trajectory math runs again.
+      </small>
+    </div>
+  );
+}
+
+// WITH useMemo
+function FastInterceptor() {
+  const [velocity, setVelocity] = useState(100);
+  const [darkTheme, setDarkTheme] = useState(true);
+  const distance = 5000;
+
+  // Recomputes ONLY when velocity or distance changes; ignores darkTheme
+  const result = useMemo(() => {
+    return calculateTrajectory(velocity, distance, 'GOOD/FAST');
+  }, [velocity, distance]);
+
+  return (
+    <div
+      className={`rounded-lg border-2 border-emerald-500 p-4 transition-colors duration-200 ${
+        darkTheme ? 'bg-slate-900 text-slate-100' : 'bg-slate-100 text-slate-900'
+      }`}
+    >
+      <h3 className="mb-2 text-lg font-bold text-emerald-500">WITH useMemo (Fast)</h3>
+      <p className="mb-4 font-mono text-sm">Result: {result}</p>
+
+      <div className="flex flex-col gap-2">
+        <button
+          onClick={() => setVelocity(v => v + 10)}
+          className="rounded bg-slate-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-600"
+        >
+          1. Change Velocity (Lag expected)
+        </button>
+        <button
+          onClick={() => setDarkTheme(prev => !prev)}
+          className="rounded bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500"
+        >
+          2. Toggle Theme (Instant)
+        </button>
+      </div>
+      <small className="mt-3 block text-xs opacity-80">
+        Toggling theme is instant because the cached trajectory is reused.
+      </small>
+    </div>
+  );
+}
+
+function MissileInterceptor() {
+  return (
+    <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2">
       <SlowInterceptor />
       <FastInterceptor />
     </div>

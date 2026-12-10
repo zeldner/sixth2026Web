@@ -7,39 +7,58 @@ import React, { useState } from 'react';
 // HOW IT WORKS:
 // 1. Call useState(initialValue) to create a state variable.
 // 2. It returns [state, setState].
-// 3. Call setState(newValue) to update the state and re-render the component.
+// 3. Call setState(newValue) or setState(prev => next) to trigger a re-render.
 // WHEN TO USE:
-// - For simple state management in components.
-// - When you need to track values that change over time (like form inputs, toggles).
+// - For simple local state values (numbers, strings, booleans).
+// - When the UI needs to react immediately to user interactions.
+// -------------------
+// BEST PRACTICES:
+// 1. Always use functional updates (prev => prev - 10) when the next state
+//    depends on the previous state to avoid stale closures.
+// 2. Keep state minimal; compute derived values during render.
 
 // ADVANTAGES:
-// 1. Simple to use for basic values (numbers, strings, booleans).
-// 2. Triggers a re-render automatically when data changes.
+// 1. Simple and declarative for independent local state values.
+// 2. Automatically schedules a component re-render when state changes.
 
 // DISADVANTAGES:
-// 1. Not ideal for complex state logic (use useReducer instead).
-// 2. Updates are asynchronous (you can't read the new value immediately after setting it).
+// 1. Not ideal for complex multi-field state transitions (prefer useReducer).
+// 2. State updates are asynchronous and scheduled for the next render.
 
 function OxygenTank() {
   const [oxygenLevel, setOxygenLevel] = useState(100);
 
   const depleteOxygen = () => {
-    // Functional update ensures we use the most recent value
-    setOxygenLevel(prev => Math.max(0, prev - 10)); 
+    // Functional update ensures we always read the latest state value
+    setOxygenLevel(prev => Math.max(0, prev - 10));
   };
 
   const refillOxygen = () => {
     setOxygenLevel(100);
   };
 
+  const isLow = oxygenLevel < 20;
+
   return (
-    <div style={{ border: '1px solid blue', padding: '20px' }}>
-      <h2>Oxygen Tank System</h2>
-      <p style={{ fontSize: '24px', color: oxygenLevel < 20 ? 'red' : 'green' }}>
+    <div className="w-full max-w-md rounded-lg border border-blue-500/60 bg-slate-900/70 p-6 text-slate-100">
+      <h2 className="mb-3 text-xl font-bold text-blue-400">Oxygen Tank System</h2>
+      <p className={`mb-4 text-2xl font-semibold ${isLow ? 'text-red-400' : 'text-emerald-400'}`}>
         Level: {oxygenLevel}%
       </p>
-      <button onClick={depleteOxygen}>Use Oxygen</button>
-      <button onClick={refillOxygen}>Refill Tank</button>
+      <div className="flex flex-wrap gap-3">
+        <button
+          onClick={depleteOxygen}
+          className="rounded bg-amber-600 px-4 py-2 font-semibold text-white transition hover:bg-amber-500"
+        >
+          Use Oxygen (-10%)
+        </button>
+        <button
+          onClick={refillOxygen}
+          className="rounded bg-blue-600 px-4 py-2 font-semibold text-white transition hover:bg-blue-500"
+        >
+          Refill Tank
+        </button>
+      </div>
     </div>
   );
 }
