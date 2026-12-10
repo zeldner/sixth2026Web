@@ -23,8 +23,9 @@ import CollaborativeArt from './CollaborativeArt';           // useDeferredValue
 import SurgicalArmControl from './SurgicalArmControl';     // useReducer
 import SpaceWalkMission from './SpaceWalkMission';           // useDebugValue + Custom Hook
 
-// --- REACT 19 ACTIONS ---
+// --- REACT 19 ACTIONS & ENV ---
 import CrewRegistration from './CrewRegistration';           // useActionState + useFormStatus + useOptimistic
+import EnvConfigDemo from './EnvConfigDemo';                 // import.meta.env (.env)
 
 // --- REAL PROJECT ---
 import AcademicPortal from '../ex6/AcademicPortal';          // The Full Login/Auth System
@@ -54,11 +55,12 @@ const COMPONENTS_MAP = {
   // Custom & Advanced
   '12. SpaceWalkMission (Custom Hook)': SpaceWalkMission,
 
-  // React 19 Actions
+  // React 19 Actions & Config
   '13. CrewRegistration (React 19 Actions)': CrewRegistration,
+  '14. EnvConfigDemo (.env Config)': EnvConfigDemo,
 
   // Final Project
-  '14. AcademicPortal (Full Project)': AcademicPortal,
+  '15. AcademicPortal (Full Project)': AcademicPortal,
 };
 
 function ComponentSwitcher() {
